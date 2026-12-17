@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clothing factory optimizer · Operations Research</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f5f7;
+  --bg:light-dark(#f4f5f7,#0b0d11);
+  --panel:#ffffff;
+  --panel:light-dark(#ffffff,#141821);
+  --panel-2:#fafbfc;
+  --panel-2:light-dark(#fafbfc,#181d26);
+  --ink:#0f1216;
+  --ink:light-dark(#0f1216,#e9ecf2);
+  --ink-2:#39404a;
+  --ink-2:light-dark(#39404a,#c3c9d5);
+  --muted:#69707e;
+  --muted:light-dark(#69707e,#939cad);
+  --line:#e2e5ea;
+  --line:light-dark(#e2e5ea,#242a34);
+  --line-2:#eef0f3;
+  --line-2:light-dark(#eef0f3,#1c222b);
+  --accent:#4a43cf;
+  --accent:light-dark(#4a43cf,#8f95ff);
+  --accent-ink:#ffffff;
+  --accent-ink:light-dark(#ffffff,#0d1020);
+  --accent-soft:#eeedfd;
+  --accent-soft:light-dark(#eeedfd,#1b1f3a);
+  --accent-line:#d6d4fa;
+  --accent-line:light-dark(#d6d4fa,#343b6e);
+  --alert:#a95a0c;
+  --alert:light-dark(#a95a0c,#f0b45f);
+  --alert-soft:#fdf3e7;
+  --alert-soft:light-dark(#fdf3e7,#2b2114);
+  --milp:var(--accent);
+  --greedy:#a3a9b4;
+  --greedy:light-dark(#a3a9b4,#5c6472);
+  --f1:#3b35c9;
+  --f1:light-dark(#3b35c9,#9aa0ff);
+  --f2:#5a54e0;
+  --f2:light-dark(#5a54e0,#7c83f7);
+  --f3:#8079ee;
+  --f3:light-dark(#8079ee,#5f66dd);
+  --f4:#a9a3f7;
+  --f4:light-dark(#a9a3f7,#474db4);
+  --shadow:0 1px 2px rgba(15,18,24,.05),0 10px 26px -18px rgba(15,18,24,.28);
+  --font:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.18}
+p{margin:0}
+svg{display:block}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{width:100%;max-width:1200px;margin-inline:auto;padding-inline:clamp(16px,4vw,40px)}
+.num{font-variant-numeric:tabular-nums}
+.skip{position:fixed;left:-9999px;top:0;z-index:99;background:var(--panel);border:1px solid var(--line);border-radius:0 0 10px 0;padding:10px 14px;font-size:14px;text-decoration:none}
+.skip:focus{left:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- masthead ---------- */
+.masthead{padding-block:0 clamp(16px,2.2vw,22px)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:clamp(14px,2.4vw,22px)}
+.masthead-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:22px 34px;align-items:center}
+@media(max-width:1040px){.masthead-in{grid-template-columns:minmax(0,1fr)}.masthead-in .kpi{max-width:560px}}
+@media(max-width:620px){.topbar{flex-wrap:wrap;row-gap:10px}.theme{margin-left:auto}}
+.eyebrow{display:flex;align-items:flex-start;gap:10px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);line-height:1.5}
+.eyebrow::before{content:"";flex:none;width:18px;height:2px;border-radius:2px;background:var(--accent);margin-top:.72em}
+h1{font-size:clamp(27px,3.2vw,37px);margin-top:10px;max-width:24ch}
+.lead{margin-top:12px;max-width:68ch;color:var(--ink-2);font-size:15.5px}
+.meta{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:16px 0 0;padding:0;font-size:13px;color:var(--muted)}
+.meta li{display:flex;gap:8px;align-items:baseline}
+.meta b{color:var(--ink);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.theme{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.theme button{border:0;background:transparent;border-radius:999px;padding:6px 11px;min-height:30px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.theme button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}
+@media(max-width:720px){.masthead-in{grid-template-columns:minmax(0,1fr)}.theme{justify-self:start}}
+
+/* ---------- workbench ---------- */
+.bench{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:18px;align-items:start;margin-top:22px}
+@media(max-width:940px){.bench{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.card-h{margin-bottom:12px}
+.card h2{font-size:18px}
+.card h3{font-size:15.5px}
+.hint{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+.ctl{position:sticky;top:64px}
+@media(max-width:940px){.ctl{position:static}}
+
+/* controls */
+.presets{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:7px 12px;min-height:36px;font-size:13px;font-weight:500;color:var(--ink-2);transition:background .16s,border-color .16s,color .16s}
+.chip:hover{border-color:var(--accent-line);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.sliders{margin-top:4px}
+.grp{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.grp:first-child{margin-top:0}
+.sl{margin-bottom:8px}
+.sl-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sl label{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
+.sl output{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl output small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.sl.changed output{color:var(--accent)}
+.sl input[type=range]{display:block;width:100%;height:24px;margin:4px 0 0;accent-color:var(--accent)}
+.sw{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.btn{border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:42px;font-size:13.5px;font-weight:600;background:var(--panel-2);color:var(--ink);transition:background .16s,border-color .16s,filter .16s}
+.btn:hover{border-color:var(--accent-line)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{filter:brightness(1.07)}
+.status{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2);font-size:12.5px;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.busy .dot{animation:pulse .9s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.25}}
+.status.bad{color:var(--alert)}
+.status.bad .dot{background:var(--alert)}
+
+/* results summary */
+.res{display:grid;gap:16px}
+.kpi{display:grid;gap:18px;align-content:start}
+.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kicker{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:clamp(36px,4.6vw,50px);font-weight:700;letter-spacing:-.035em;line-height:1}
+.big small{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.gain{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600}
+.gain.neg{background:var(--alert-soft);border-color:var(--alert);border-color:color-mix(in srgb,var(--alert) 32%,transparent);color:var(--alert)}
+.kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:0}
+.kpi-grid>div{padding-top:9px;border-top:1px solid var(--line)}
+.kpi-grid dt{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi-grid dd{margin:5px 0 0;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.kpi-grid p{margin:3px 0 0;font-size:12px;line-height:1.35;color:var(--muted)}
+.chartbox svg,.stackbox svg{width:100%;height:auto}
+.chartbox{margin-top:12px}
+.cap{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+.cap::before{content:"";width:16px;border-top:2px dashed var(--ink);opacity:.45;flex:none}
+.srclist{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:12px;font-size:12.5px}
+.srclist span{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.srclist b{color:var(--ink);font-variant-numeric:tabular-nums}
+.srclist em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.bneck-card .row{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.bneck{display:flex;gap:6px;flex-wrap:wrap}
+.tag{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.tag.hot{background:var(--alert-soft);border-color:var(--alert);border-color:color-mix(in srgb,var(--alert) 34%,transparent);color:var(--alert)}
+.why{margin-top:10px;font-size:13px;line-height:1.6;color:var(--muted)}
+.why b{color:var(--ink);font-weight:600}
+
+/* loading skeleton (empty containers before the first solve) */
+.chartbox:empty,.stackbox:empty,#resRows:empty,#mix:empty{min-height:120px;border-radius:10px;background:linear-gradient(90deg,var(--panel-2) 0%,var(--line-2) 50%,var(--panel-2) 100%);background-size:220% 100%;animation:shimmer 1.5s linear infinite}
+@keyframes shimmer{to{background-position:-220% 0}}
+
+/* ---------- section nav ---------- */
+nav.tabs{position:sticky;top:0;z-index:20;border-block:1px solid var(--line);background:var(--bg);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px)}
+nav.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav.tabs .wrap::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;display:flex;align-items:center;gap:8px;padding:14px 12px;min-height:48px;border-bottom:2px solid transparent;text-decoration:none;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .16s}
+nav.tabs a b{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.7}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs a[aria-current=page] b{color:var(--accent);opacity:1}
+
+/* ---------- views ---------- */
+main{padding-block:26px 64px;scroll-margin-top:60px}
+.view{display:none}
+.view.on{display:block}
+.view h2{font-size:clamp(22px,2.6vw,30px)}
+.view .sub{max-width:74ch;margin:8px 0 20px;font-size:14px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel+.panel{margin-top:16px}
+.scroll{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+thead th{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--panel-2)}
+td.r,th.r{text-align:right}
+.pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.p-add{background:var(--accent-soft);color:var(--accent)}
+.p-drop{background:var(--alert-soft);color:var(--alert)}
+.p-keep{background:var(--panel-2);color:var(--muted)}
+.p-chg{background:var(--panel-2);color:var(--ink-2);border:1px solid var(--line)}
+.ok{color:var(--accent);font-weight:700;white-space:nowrap}
+.bad{color:var(--alert);font-weight:700;white-space:nowrap}
+
+/* plan mix */
+.mix{display:grid;gap:1px}
+.fab{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.fab:first-child{margin-top:0}
+.mrow{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,116px);gap:14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-2)}
+.mrow:last-child{border-bottom:0}
+.mrow.zero .nm,.mrow.zero .q{color:var(--muted)}
+.mrow.zero .nm small{opacity:.8}
+.nm{font-size:13.5px}
+.nm small{display:block;font-size:11.5px;color:var(--muted)}
+.twin{display:grid;gap:3px}
+.twin div{height:9px;border-radius:3px;min-width:2px;transition:width .4s ease}
+.twin .g{background:var(--greedy)}
+.twin .o{background:var(--milp)}
+.q{text-align:right;font-size:13px}
+.q b{display:block;font-size:14.5px}
+
+/* resources */
+.raxis{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,158px);gap:14px;padding-bottom:6px;font-size:10.5px;letter-spacing:.05em;color:var(--muted)}
+.raxis .ticks{position:relative;height:12px}
+.raxis .ticks span{position:absolute;transform:translateX(-50%)}
+.raxis .ticks span:first-child{transform:none}
+.rrow{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) minmax(0,158px);gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line-2)}
+.rrow .nm b{display:block;font-size:13px;font-weight:600}
+.rrow .nm small{font-size:11.5px;color:var(--muted)}
+.rbars{position:relative;display:grid;gap:4px;padding:2px 0}
+.rb{height:9px;border-radius:3px;transition:width .4s ease}
+.rb.g{background:var(--greedy)}
+.rb.o{background:var(--milp)}
+.rb.o.hot{background:var(--alert)}
+.gl{position:absolute;top:-7px;bottom:-7px;width:1px;background:var(--line)}
+.cap100{position:absolute;top:-9px;bottom:-9px;width:1px;background:var(--ink);opacity:.45}
+.rrow .val{text-align:right;font-size:12.5px}
+.rrow .val b{display:block;font-size:13.5px}
+.rrow .val small{color:var(--muted);font-size:11.5px}
+@media(max-width:640px){
+  .raxis{grid-template-columns:minmax(0,116px) minmax(0,1fr) minmax(0,84px);gap:10px}
+  .rrow{grid-template-columns:minmax(0,116px) minmax(0,1fr) minmax(0,84px);gap:10px}
+  .mrow{grid-template-columns:minmax(0,118px) minmax(0,1fr) minmax(0,84px);gap:10px}
+}
+
+/* what-if */
+.sens{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.sens{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;gap:5px;margin-bottom:12px}
+.field label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.field select,.field input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);font-size:15px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#sensSvg{width:100%;height:330px;display:block}
+.prog{height:5px;border-radius:5px;background:var(--panel-2);overflow:hidden;margin-top:12px}
+.prog div{height:100%;width:0;background:var(--accent);transition:width .2s}
+
+/* data editor */
+.ed input,.ed select{width:100%;min-width:64px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+.ed select{text-align:left;min-width:96px}
+.ed td{padding:6px}
+.ed td:first-child{font-weight:600;white-space:nowrap}
+.err{min-height:1.4em;margin:12px 0 0;font-size:13.5px;font-weight:600;color:var(--muted)}
+
+/* validation */
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+@media(max-width:860px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+.verdict{margin:0 0 16px;font-size:clamp(19px,2.4vw,25px);font-weight:700;letter-spacing:-.02em}
+
+/* model */
+.model{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.model{grid-template-columns:minmax(0,1fr)}}
+.eq{margin:8px 0 8px;padding:11px 13px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line-2);font-family:"Cambria Math","STIX Two Math",Cambria,Georgia,serif;font-size:clamp(16px,2vw,19px);overflow-x:auto;white-space:nowrap}
+.model h3{font-size:15px;margin:14px 0 2px}
+.model h3:first-child{margin-top:0}
+.model p{margin:4px 0 10px;font-size:13.5px;color:var(--muted)}
+.model ul{margin:6px 0 10px;padding-left:18px;font-size:13.5px;color:var(--muted)}
+
+footer{border-top:1px solid var(--line);padding-block:22px 40px;font-size:12.5px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
+
+@media(max-width:600px){
+  table{font-size:13px}
+  .stack thead{display:none}
+  .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line-2)}
+  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:11.5px}
+  .stack td:empty{display:none}
+  .stack tbody tr:hover td{background:transparent}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the sections</a>
+
+<header class="masthead">
+  <div class="wrap topbar">
+    <p class="eyebrow">Operations Research project · decision-support tool</p>
+    <div class="theme" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-set="light">Light</button>
+      <button type="button" data-theme-set="dark">Dark</button>
+      <button type="button" data-theme-set="auto" aria-pressed="true">Auto</button>
+    </div>
+  </div>
+  <div class="wrap masthead-in">
+    <div class="mast-copy">
+      <h1>Clothing factory production optimizer</h1>
+      <p class="lead">Which garments to make this month, and how many of each, for the highest net profit within fabric, stage hours and setup budget. Change any resource and the mixed-integer model re-solves instantly, next to the traditional greedy rule.</p>
+      <ul class="meta">
+        <li><b>Team</b><span>Seba Yousef · Ganna Azmi · Nour Khater</span></li>
+        <li><b>Model</b><span>15 garments · 4 fabrics · 4 stages · 1 month</span></li>
+      </ul>
+    </div>
+    <section class="card kpi" aria-label="Results summary">
+      <div>
+      <p class="kicker">Optimal net profit (MILP)</p>
+      <p class="big num"><span id="kMilp">–</span><small>EGP / month</small></p>
+      <span class="gain num" id="kGain">–</span>
+      </div>
+      <dl class="kpi-grid">
+      <div><dt>Greedy rule</dt><dd class="num" id="kGreedy">–</dd><p>EGP net, same resources</p></div>
+      <div><dt>LP upper bound</dt><dd class="num" id="kBound">–</dd><p>share of the ceiling no plan can beat</p></div>
+      <div><dt>Units made</dt><dd class="num" id="kUnits">–</dd><p id="kUnitsS">units made</p></div>
+      <div><dt>Lines opened</dt><dd class="num" id="kLines">–</dd><p id="kLinesS">product lines opened</p></div>
+      </dl>
+    </section>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+
+<div class="wrap bench">
+  <section class="card ctl" aria-labelledby="ctl-h">
+      <div class="card-h">
+        <h2 id="ctl-h">Scenario</h2>
+        <p class="hint">Pick a what-if, or move any slider. The plan re-solves as you go.</p>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="sliders" id="sliders"></div>
+      <div class="actions">
+        <button class="btn" id="reset" type="button">Reset to baseline</button>
+      </div>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Solving…</span></div>
+    </section>
+
+  <section class="res" aria-label="Results">
+    <div class="card">
+    <h3>Net profit per month</h3>
+    <p class="hint">Greedy rule against the optimal plan, on the same resources.</p>
+    <div class="chartbox" id="profitBars"></div>
+    <p class="cap" id="boundLab"></p>
+    </div>
+    
+    <div class="card">
+    <h3>Where the optimal profit comes from</h3>
+    <p class="hint">Gross profit of the optimal plan by product, grouped by fabric.</p>
+    <div class="stackbox" id="srcBar" role="img" aria-label="Gross profit of the optimal plan by product, coloured by fabric"></div>
+    <div class="srclist" id="srcList"></div>
+    </div>
+    
+    <div class="card bneck-card">
+    <div class="row">
+    <h3>Bottlenecks</h3>
+    <div class="bneck" id="bneck"></div>
+    </div>
+    <p class="why" id="whyText"></p>
+    </div>
+  </section>
+</div>
+
+<main class="wrap" id="main">
+  <section class="view" id="v-plan" aria-labelledby="plan-h">
+    <h2 id="plan-h">Production plan</h2>
+    <p class="sub" id="planSub"></p>
+    <div class="panel">
+      <div class="legend"><span><i class="sw" style="background:var(--greedy)"></i>Greedy rule</span><span><i class="sw" style="background:var(--milp)"></i>Optimal plan (MILP)</span></div>
+      <div class="mix" id="mix"></div>
+    </div>
+    <div class="panel scroll">
+      <table class="stack" id="planTable"><thead><tr><th>Product</th><th>Fabric</th><th class="r">Profit / unit</th><th class="r">Demand range</th><th class="r">Greedy</th><th class="r">Optimal</th><th>Decision</th><th>Why this quantity</th><th class="r">Net profit (EGP)</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="view" id="v-resources" aria-labelledby="res-h">
+    <h2 id="res-h">Resource use and the value of extra capacity</h2>
+    <p class="sub">Each bar is the share of the month's capacity a plan uses; the marker marks 100%. The right column re-solves the optimal plan with 10% more of that one resource, so it shows where an investment pays.</p>
+    <div class="panel">
+      <div class="legend"><span><i class="sw" style="background:var(--greedy)"></i>Greedy rule</span><span><i class="sw" style="background:var(--milp)"></i>Optimal plan</span><span><i class="sw" style="background:var(--alert)"></i>Bottleneck (≥ 99%)</span></div>
+      <div class="raxis" aria-hidden="true">
+        <span></span>
+        <div class="ticks"><span style="left:0%">0</span><span style="left:45.45%">50%</span><span style="left:90.9%">100%</span></div>
+        <span style="text-align:right">10% more</span>
+      </div>
+      <div id="resRows"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-greedy" aria-labelledby="gr-h">
+    <h2 id="gr-h">How the greedy rule decides, step by step</h2>
+    <p class="sub">The baseline sorts garments by profit per unit and makes as many as it can of each in turn: the smallest of market demand, the fabric left and the minutes left in every stage. It skips a garment when its setup cost no longer fits the remaining budget or when the batch would fall below the minimum. It never revisits a decision.</p>
+    <div class="panel scroll">
+      <table class="stack" id="greedyTable"><thead><tr><th class="r">Step</th><th>Product</th><th class="r">Profit / unit</th><th class="r">Units</th><th>Decision</th><th class="r">Budget left (EGP)</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="why" id="greedyNote"></p>
+  </section>
+
+  <section class="view" id="v-whatif" aria-labelledby="wi-h">
+    <h2 id="wi-h">What if one resource changes?</h2>
+    <p class="sub">The model is solved again for each value, keeping everything else of the current scenario.</p>
+    <div class="sens">
+      <div class="panel">
+        <div class="field"><label for="sRes">Resource to vary</label><select id="sRes"></select></div>
+        <div class="two">
+          <div class="field"><label for="sFrom">From (% of now)</label><input id="sFrom" type="number" min="0" max="500" step="5" value="20"></div>
+          <div class="field"><label for="sTo">To (% of now)</label><input id="sTo" type="number" min="1" max="500" step="5" value="200"></div>
+        </div>
+        <div class="field"><label for="sPts">Points</label><input id="sPts" type="number" min="3" max="25" step="1" value="12"></div>
+        <button class="btn pri" id="sRun" type="button" style="width:100%">Run analysis</button>
+        <div class="prog"><div id="sProg"></div></div>
+        <p class="why" id="sSummary"></p>
+      </div>
+      <div class="panel">
+        <div class="legend"><span><i class="sw" style="background:var(--milp)"></i>Optimal plan</span><span><i class="sw" style="background:var(--greedy)"></i>Greedy rule</span><span><i class="sw" style="background:var(--alert);border-radius:50%"></i>Current value</span></div>
+        <svg id="sensSvg" role="img" aria-label="Net profit as the chosen resource changes"></svg>
+      </div>
+    </div>
+    <div class="panel scroll">
+      <table class="stack" id="sensTable"><thead><tr><th class="r" id="sCol">Value</th><th class="r">Optimal (EGP)</th><th class="r">Greedy (EGP)</th><th class="r">Gain</th><th class="r">Lines</th><th class="r">Extra profit per extra unit</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="view" id="v-data" aria-labelledby="data-h">
+    <h2 id="data-h">Product data</h2>
+    <p class="sub">Edit any number, then apply to re-optimize. Fabric in meters per unit, times in minutes per unit. The values are a realistic simulated dataset prepared by the team.</p>
+    <div class="actions" style="margin:0 0 14px"><button class="btn pri" id="apply" type="button">Apply and re-optimize</button><button class="btn" id="restore" type="button">Restore original data</button></div>
+    <div class="panel scroll ed">
+      <table id="dataTable"><thead><tr><th>Product</th><th>Fabric</th><th class="r">Profit / unit</th><th class="r">Setup cost</th><th class="r">Fabric m</th><th class="r">Cut min</th><th class="r">Sew min</th><th class="r">Finish min</th><th class="r">Pack min</th><th class="r">Min batch</th><th class="r">Max demand</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="err" id="dataErr" role="status"></p>
+  </section>
+
+  <section class="view" id="v-validation" aria-labelledby="val-h">
+    <h2 id="val-h">Validation</h2>
+    <p class="sub">A solver saying "optimal" is not proof, so every constraint is recomputed here outside the solver, with the same checks for both plans.</p>
+    <p class="verdict" id="verdict"></p>
+    <div class="vgrid">
+      <div class="panel scroll"><table id="valGroups"><thead><tr><th>Check group</th><th class="r">Optimal plan</th><th class="r">Greedy rule</th></tr></thead><tbody></tbody></table></div>
+      <div class="panel scroll"><table class="stack" id="valRes"><thead><tr><th>Constraint</th><th class="r">Used</th><th class="r">Limit</th><th class="r">Slack</th><th>Result</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-model" aria-labelledby="mod-h">
+    <h2 id="mod-h">The mixed-integer model behind it</h2>
+    <p class="sub">30 decision variables (15 integer, 15 binary) and 39 constraints, solved to proven optimality by branch and bound on linear programming relaxations, right here in the browser.</p>
+    <div class="model">
+      <div class="panel">
+        <h3>Decision variables</h3>
+        <div class="eq">x<sub>i</sub> ∈ ℤ, x<sub>i</sub> ≥ 0 &nbsp;&nbsp; units of product i</div>
+        <div class="eq">y<sub>i</sub> ∈ {0, 1} &nbsp;&nbsp; 1 if the line of product i is set up</div>
+        <h3>Objective: maximize monthly net profit</h3>
+        <div class="eq">max Z = Σ<sub>i</sub> ( p<sub>i</sub> x<sub>i</sub> − c<sub>i</sub> y<sub>i</sub> )</div>
+        <h3>Parameters</h3>
+        <ul>
+          <li>p<sub>i</sub> profit per unit, c<sub>i</sub> one-time setup cost</li>
+          <li>m<sub>i</sub> fabric per unit, t<sub>i,s</sub> minutes per unit in stage s</li>
+          <li>L<sub>i</sub>, U<sub>i</sub> minimum batch and market demand</li>
+          <li>A<sub>f</sub> fabric stock, H<sub>s</sub> stage minutes (hours × 60), B setup budget</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>1 · Fabric stock, one per fabric (4)</h3>
+        <div class="eq">Σ<sub>i ∈ I<sub>f</sub></sub> m<sub>i</sub> x<sub>i</sub> ≤ A<sub>f</sub></div>
+        <h3>2 · Stage time, one per stage (4)</h3>
+        <div class="eq">Σ<sub>i</sub> t<sub>i,s</sub> x<sub>i</sub> ≤ H<sub>s</sub></div>
+        <h3>3 · Minimum batch and demand, linking x to y (30)</h3>
+        <div class="eq">L<sub>i</sub> y<sub>i</sub> ≤ x<sub>i</sub> ≤ U<sub>i</sub> y<sub>i</sub></div>
+        <p>If y<sub>i</sub> = 0 the product is not made; if y<sub>i</sub> = 1 it is made between its minimum batch and its demand. Nothing is produced without paying its setup.</p>
+        <h3>4 · Setup budget (1)</h3>
+        <div class="eq">Σ<sub>i</sub> c<sub>i</sub> y<sub>i</sub> ≤ B</div>
+        <h3>Upper bound</h3>
+        <p>The LP relaxation (x continuous, 0 ≤ y ≤ 1) gives a profit no plan can beat; the dashboard shows how close the optimal plan comes to it.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Operations Research project · Seba Yousef, Ganna Azmi, Nour Khater</span>
+    <span>Simulated monthly data of a clothing factory (EGP) · MILP solved in your browser by branch and bound</span>
+  </div>
+</footer>
+
+<script id="solver-src">
+// In-browser MILP for the clothing factory model: dense two-phase simplex + branch and bound.
+// Exposes: solveLP, solveFactory, greedyPlan, evaluatePlan (as globals in the browser, module.exports in node).
+(function (root) {
+  const EPS = 1e-9;
+
+  // maximize c.x  s.t.  A x <= b, x >= 0   (b may be negative)
+  function solveLP(c, A, b) {
+    const m = A.length, n = c.length;
+    // flip rows with negative rhs into >= rows (surplus + artificial)
+    const neg = b.map(v => v < -EPS);
+    const nArt = neg.filter(Boolean).length;
+    const W = n + m + nArt + 1;           // columns: x, slack/surplus, artificials, rhs
+    const T = [];
+    const basis = new Array(m);
+    let a = 0;
+    for (let i = 0; i < m; i++) {
+      const row = new Float64Array(W);
+      const s = neg[i] ? -1 : 1;
+      for (let j = 0; j < n; j++) row[j] = s * A[i][j];
+      row[n + i] = s;                     // slack (+1) or surplus (-1)
+      row[W - 1] = s * b[i];
+      if (neg[i]) { row[n + m + a] = 1; basis[i] = n + m + a; a++; }
+      else basis[i] = n + i;
+      T.push(row);
+    }
+    const pivot = (r, k) => {
+      const pr = T[r], pv = pr[k];
+      for (let j = 0; j < W; j++) pr[j] /= pv;
+      for (let i = 0; i < m; i++) {
+        if (i === r) continue;
+        const f = T[i][k];
+        if (Math.abs(f) > EPS) { const ri = T[i]; for (let j = 0; j < W; j++) ri[j] -= f * pr[j]; }
+      }
+      basis[r] = k;
+    };
+    // run simplex maximizing obj over allowed columns; objective row kept as reduced costs
+    const run = (obj, allowed) => {
+      const rc = new Float64Array(W);                    // rc[j] = obj_j - cB B^-1 a_j ; rc[W-1] = -objective
+      for (let j = 0; j < W; j++) rc[j] = obj[j] || 0;
+      for (let i = 0; i < m; i++) { const cb = obj[basis[i]] || 0; if (cb) { const ri = T[i]; for (let j = 0; j < W; j++) rc[j] -= cb * ri[j]; } }
+      let degen = 0;
+      for (let it = 0; it < 20000; it++) {
+        let enter = -1, bestRc = 1e-9;
+        const bland = degen > 30;
+        for (let j = 0; j < W - 1; j++) {
+          if (!allowed(j)) continue;
+          if (rc[j] > bestRc) { enter = j; if (bland) break; bestRc = rc[j]; }
+        }
+        if (enter < 0) return 'optimal';
+        let leave = -1, best = Infinity;
+        for (let i = 0; i < m; i++) {
+          const v = T[i][enter];
+          if (v > 1e-9) {
+            const ratio = T[i][W - 1] / v;
+            if (ratio < best - 1e-12 || (Math.abs(ratio - best) <= 1e-12 && leave >= 0 && basis[i] < basis[leave])) { best = ratio; leave = i; }
+          }
+        }
+        if (leave < 0) return 'unbounded';
+        degen = best < 1e-12 ? degen + 1 : 0;
+        pivot(leave, enter);
+        const f = rc[enter], pr = T[leave];
+        if (f) for (let j = 0; j < W; j++) rc[j] -= f * pr[j];
+      }
+      return 'iteration_limit';
+    };
+    if (nArt) {
+      const o1 = new Float64Array(W);
+      for (let k = 0; k < nArt; k++) o1[n + m + k] = -1;
+      run(o1, () => true);
+      let art = 0;
+      for (let i = 0; i < m; i++) if (basis[i] >= n + m) art += T[i][W - 1];
+      if (art > 1e-7) return { status: 'infeasible' };
+      for (let i = 0; i < m; i++) if (basis[i] >= n + m) {
+        for (let j = 0; j < n + m; j++) if (Math.abs(T[i][j]) > 1e-9) { pivot(i, j); break; }
+      }
+    }
+    const o2 = new Float64Array(W);
+    for (let j = 0; j < n; j++) o2[j] = c[j];
+    const st = run(o2, j => j < n + m);
+    if (st !== 'optimal') return { status: st };
+    const x = new Array(n).fill(0);
+    for (let i = 0; i < m; i++) if (basis[i] < n) x[basis[i]] = T[i][W - 1];
+    let z = 0; for (let j = 0; j < n; j++) z += c[j] * x[j];
+    return { status: 'optimal', x, z };
+  }
+
+  // Build the factory model. P: products [{name,fabric,p,c,m,t:{Cutting,...},L,U}], cap: {fabric:{}, stage:{} (minutes), budget}
+  function buildModel(P, cap, FABRICS, STAGES) {
+    const n = P.length, N = 2 * n;           // x_0..x_n-1, y_0..y_n-1
+    const c = P.map(q => q.p).concat(P.map(q => -q.c));
+    const A = [], b = [], names = [];
+    for (const f of FABRICS) {
+      const r = new Array(N).fill(0);
+      P.forEach((q, i) => { if (q.fabric === f) r[i] = q.m; });
+      A.push(r); b.push(cap.fabric[f]); names.push('Fabric_' + f);
+    }
+    for (const s of STAGES) {
+      const r = new Array(N).fill(0);
+      P.forEach((q, i) => { r[i] = q.t[s]; });
+      A.push(r); b.push(cap.stage[s]); names.push(s);
+    }
+    const rb = new Array(N).fill(0); P.forEach((q, i) => { rb[n + i] = q.c; });
+    A.push(rb); b.push(cap.budget); names.push('Budget');
+    P.forEach((q, i) => {
+      const r1 = new Array(N).fill(0); r1[i] = 1; r1[n + i] = -q.U; A.push(r1); b.push(0); names.push('Max_' + i);
+      const r2 = new Array(N).fill(0); r2[i] = -1; r2[n + i] = q.L; A.push(r2); b.push(0); names.push('Min_' + i);
+      const r3 = new Array(N).fill(0); r3[n + i] = 1; A.push(r3); b.push(1); names.push('Ybin_' + i);
+    });
+    return { c, A, b, n, N, names };
+  }
+
+  function greedyPlan(P, cap, FABRICS, STAGES) {
+    const fab = { ...cap.fabric }, st = { ...cap.stage };
+    let bud = cap.budget;
+    const order = P.map((q, i) => i).sort((a, b) => P[b].p - P[a].p || a - b);
+    const x = new Array(P.length).fill(0), y = new Array(P.length).fill(0), log = [];
+    order.forEach((i, rank) => {
+      const q = P[i];
+      const lim = { 'Market demand': q.U, ['Fabric (' + q.fabric + ')']: Math.floor(fab[q.fabric] / q.m + 1e-9) };
+      for (const s of STAGES) lim[s + ' time'] = q.t[s] > 0 ? Math.floor(st[s] / q.t[s] + 1e-9) : Infinity;
+      let qty = Math.min(...Object.values(lim));
+      const by = Object.keys(lim).find(k => lim[k] === qty);
+      let why;
+      if (q.c > bud + 1e-9) { qty = 0; why = 'Skipped: setup budget left (' + Math.round(bud).toLocaleString('en-US') + ') too small'; }
+      else if (qty < q.L) { why = 'Skipped: ' + by + ' allows only ' + Math.max(0, qty) + ' units, below the minimum batch of ' + q.L; qty = 0; }
+      else why = by === 'Market demand' ? 'Market demand reached' : 'Stopped by ' + by;
+      if (qty > 0) {
+        x[i] = qty; y[i] = 1;
+        fab[q.fabric] -= qty * q.m;
+        for (const s of STAGES) st[s] -= qty * q.t[s];
+        bud -= q.c;
+      }
+      log.push({ i, rank: rank + 1, qty, why });
+    });
+    return { x, y, log };
+  }
+
+  // Turn an LP point into a feasible integer plan: round down, close lines below their minimum,
+  // respect the budget, then top up open lines (best profit first) with whatever capacity is left.
+  function repairPlan(P, cap, FABRICS, STAGES, xl, yl) {
+    const n = P.length;
+    let x = P.map((q, i) => Math.floor(xl[i] + 1e-6));
+    let y = x.map((v, i) => (v >= P[i].L && v > 0 ? 1 : 0));
+    x = x.map((v, i) => (y[i] ? v : 0));
+    // budget: drop the weakest lines until it fits
+    let setup = P.reduce((a, q, i) => a + q.c * y[i], 0);
+    const weak = P.map((q, i) => i).filter(i => y[i]).sort((a, b) => (P[a].p * x[a] - P[a].c) - (P[b].p * x[b] - P[b].c));
+    for (const i of weak) { if (setup <= cap.budget + 1e-9) break; setup -= P[i].c; y[i] = 0; x[i] = 0; }
+    const fab = { ...cap.fabric }, st = { ...cap.stage };
+    P.forEach((q, i) => { fab[q.fabric] -= q.m * x[i]; for (const s of STAGES) st[s] -= q.t[s] * x[i]; });
+    // open more lines if budget allows, then fill all open lines
+    const order = P.map((q, i) => i).sort((a, b) => P[b].p - P[a].p);
+    for (const i of order) {
+      const q = P[i];
+      let room = q.U - x[i];
+      room = Math.min(room, Math.floor(fab[q.fabric] / q.m + 1e-9));
+      for (const s of STAGES) if (q.t[s] > 0) room = Math.min(room, Math.floor(st[s] / q.t[s] + 1e-9));
+      if (room <= 0) continue;
+      if (!y[i]) { if (yl[i] < 0.5 || room < q.L || q.c > cap.budget - setup + 1e-9) continue; y[i] = 1; setup += q.c; }
+      x[i] += room; fab[q.fabric] -= q.m * room; for (const s of STAGES) st[s] -= q.t[s] * room;
+    }
+    const z = P.reduce((a, q, i) => a + q.p * x[i] - q.c * y[i], 0);
+    return { x, y, z };
+  }
+
+  // Best-first branch and bound. Returns {status, x, y, z, lpBound, nodes, ms, gap}
+  function solveFactory(P, cap, FABRICS, STAGES, opts = {}) {
+    const now = () => (typeof performance !== 'undefined' ? performance : Date).now();
+    const t0 = now();
+    const mdl = buildModel(P, cap, FABRICS, STAGES);
+    const { c, A, b, n, N } = mdl;
+    const intData = P.every(q => Number.isInteger(q.p) && Number.isInteger(q.c));
+    const g = greedyPlan(P, cap, FABRICS, STAGES);
+    let best = { x: g.x.slice(), y: g.y.slice(), z: P.reduce((a, q, i) => a + q.p * g.x[i] - q.c * g.y[i], 0) };
+    const solveNode = extra => {
+      const A2 = A.slice(), b2 = b.slice(), lo = {}, hi = {};
+      for (const [j, s, v] of extra) {                 // keep only the tightest bound per variable
+        if (s > 0) hi[j] = j in hi ? Math.min(hi[j], v) : v; else lo[j] = j in lo ? Math.max(lo[j], v) : v;
+      }
+      for (const j in hi) { if (j in lo && lo[j] > hi[j]) return { status: 'infeasible' }; const r = new Array(N).fill(0); r[j] = 1; A2.push(r); b2.push(hi[j]); }
+      for (const j in lo) { if (lo[j] <= 0) continue; const r = new Array(N).fill(0); r[j] = -1; A2.push(r); b2.push(-lo[j]); }
+      return solveLP(c, A2, b2);
+    };
+    const root = solveNode([]);
+    if (root.status !== 'optimal') return { status: root.status };
+    const lpBound = root.z;
+    const heap = [];                                   // max-heap on bound
+    const push = nd => { heap.push(nd); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p].ub >= heap[k].ub) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l].ub > heap[m].ub) m = l; if (r < heap.length && heap[r].ub > heap[m].ub) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+    const bound = z => (intData ? Math.floor(z + 1e-6) : z);
+    push({ extra: [], lp: root, ub: bound(root.z) });
+    let nodes = 0, limited = false;
+    const maxNodes = opts.maxNodes || 6000, maxMs = opts.maxMs || 4000;
+    while (heap.length) {
+      const nd = pop();
+      if (nd.ub <= best.z + 1e-6) break;               // best-first: nothing better remains
+      if (++nodes > maxNodes || now() - t0 > maxMs) { limited = true; push(nd); break; }
+      const r = nd.lp;
+      const h = repairPlan(P, cap, FABRICS, STAGES, r.x.slice(0, n), r.x.slice(n));
+      if (h.z > best.z + 1e-6) best = h;
+      let bj = -1, bf = 0;
+      for (let j = n; j < N; j++) { const f = Math.abs(r.x[j] - Math.round(r.x[j])); if (f > 1e-6 && f > bf) { bf = f; bj = j; } }
+      if (bj < 0) for (let j = 0; j < n; j++) { const f = Math.abs(r.x[j] - Math.round(r.x[j])); if (f > 1e-6 && f > bf) { bf = f; bj = j; } }
+      if (bj < 0) { const xi = r.x.map(v => Math.round(v)); const z = P.reduce((a, q, i) => a + q.p * xi[i] - q.c * xi[n + i], 0); if (z > best.z + 1e-6) best = { x: xi.slice(0, n), y: xi.slice(n), z }; continue; }
+      const v = r.x[bj];
+      for (const br of [[bj, 1, Math.floor(v)], [bj, -1, Math.ceil(v)]]) {
+        const extra = nd.extra.concat([br]);
+        const lp = solveNode(extra);
+        if (lp.status !== 'optimal') continue;
+        const ub = bound(lp.z);
+        if (ub > best.z + 1e-6) push({ extra, lp, ub });
+      }
+    }
+    const topBound = heap.length ? Math.max(best.z, heap.reduce((a, h) => Math.max(a, h.ub), -Infinity)) : best.z;
+    return { status: limited ? 'feasible' : 'optimal', x: best.x, y: best.y, z: best.z, lpBound, nodes, ms: now() - t0,
+             gap: best.z > 0 ? Math.max(0, (topBound - best.z) / best.z) : 0 };
+  }
+
+  // Resource usage, profit and constraint checks for any plan
+  function evaluatePlan(P, cap, FABRICS, STAGES, x, y) {
+    const use = [];
+    for (const f of FABRICS) {
+      let u = 0; P.forEach((q, i) => { if (q.fabric === f) u += q.m * x[i]; });
+      use.push({ key: 'Fabric_' + f, label: f + ' fabric', unit: 'm', used: u, avail: cap.fabric[f] });
+    }
+    for (const s of STAGES) {
+      let u = 0; P.forEach((q, i) => { u += q.t[s] * x[i]; });
+      use.push({ key: s, label: s + ' time', unit: 'min', used: u, avail: cap.stage[s] });
+    }
+    let setup = 0; P.forEach((q, i) => { setup += q.c * y[i]; });
+    use.push({ key: 'Budget', label: 'Setup budget', unit: 'EGP', used: setup, avail: cap.budget });
+    let gross = 0; P.forEach((q, i) => { gross += q.p * x[i]; });
+    const checks = {
+      Domain: [x.every(v => Number.isInteger(v)), x.every(v => v >= 0), y.every(v => v === 0 || v === 1)],
+      Fabric: use.slice(0, FABRICS.length).map(u => u.used <= u.avail + 1e-6),
+      'Stage time': use.slice(FABRICS.length, FABRICS.length + STAGES.length).map(u => u.used <= u.avail + 1e-6),
+      'Min batch': P.map((q, i) => !y[i] || x[i] >= q.L),
+      'Max demand / linking': P.map((q, i) => x[i] <= q.U * y[i]),
+      Budget: [setup <= cap.budget + 1e-6],
+    };
+    return { use, gross, setup, net: gross - setup, units: x.reduce((a, v) => a + v, 0), lines: y.reduce((a, v) => a + v, 0), checks };
+  }
+
+  const api = { solveLP, solveFactory, greedyPlan, evaluatePlan, buildModel, repairPlan };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else Object.assign(root, api);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+
+<script>
+{
+const F = ['Jersey', 'Fleece', 'Denim', 'Woven'];
+const S = ['Cutting', 'Sewing', 'Finishing', 'Packing'];
+const FCOL = { Jersey: 'var(--f1)', Fleece: 'var(--f2)', Denim: 'var(--f3)', Woven: 'var(--f4)' };
+const BASE_P = [
+  ['T-Shirt Basic','Jersey',40,1500,1.2,4,12,3,1,300,2500],
+  ['Polo Shirt','Jersey',65,2000,1.5,5,18,4,1.5,150,1500],
+  ['Tank Top','Jersey',30,1200,0.9,3,9,2,1,100,1200],
+  ['Pajama Set','Jersey',75,2000,2.2,8,22,5,2,80,700],
+  ['Sweatshirt','Fleece',105,2800,2.0,8,28,6,2,80,800],
+  ['Hoodie','Fleece',130,3000,2.2,10,35,8,2.5,60,700],
+  ['Jogger Pants','Fleece',95,2500,1.7,7,24,5,2,80,800],
+  ['Jeans','Denim',110,3500,1.8,8,30,8,2,100,900],
+  ['Denim Jacket','Denim',210,5000,2.6,14,50,12,3,30,300],
+  ['Denim Shorts','Denim',70,2200,1.0,5,18,5,1.5,60,600],
+  ['Formal Shirt','Woven',120,3200,1.8,9,32,7,3,60,600],
+  ['Chino Pants','Woven',100,3000,1.7,8,28,6,2,60,700],
+  ['Blouse','Woven',85,2400,1.5,7,25,5,2,60,600],
+  ['Dress','Woven',150,4000,2.5,12,45,10,3,40,400],
+  ['Jacket','Woven',220,5000,3.0,15,55,12,3.5,30,300]
+].map(r => ({ name: r[0], fabric: r[1], p: r[2], c: r[3], m: r[4], t: { Cutting: r[5], Sewing: r[6], Finishing: r[7], Packing: r[8] }, L: r[9], U: r[10] }));
+const BASE_CAP = { fabric: { Jersey: 4000, Fleece: 2800, Denim: 2500, Woven: 4500 }, hours: { Cutting: 800, Sewing: 3500, Finishing: 700, Packing: 250 }, budget: 30000 };
+const RES = [
+  ...F.map(f => ({ key: 'fabric:' + f, grp: 'Fabric stock (meters / month)', label: f, unit: 'm', base: BASE_CAP.fabric[f], step: 50, max: Math.round(BASE_CAP.fabric[f] * 2.5), color: FCOL[f] })),
+  ...S.map(s => ({ key: 'hours:' + s, grp: 'Stage time (hours / month)', label: s, unit: 'h', base: BASE_CAP.hours[s], step: 10, max: Math.round(BASE_CAP.hours[s] * 2.5) })),
+  { key: 'budget', grp: 'Setup budget (EGP / month)', label: 'Setup budget', unit: 'EGP', base: BASE_CAP.budget, step: 500, max: 80000 }
+];
+const PRESETS = [
+  { id: 'base', name: 'Baseline', f: () => {} },
+  { id: 'cut', name: 'Extra cutting shift +25%', f: c => { c.hours.Cutting = Math.round(c.hours.Cutting * 1.25); } },
+  { id: 'fleece', name: 'Fleece shortage −30%', f: c => { c.fabric.Fleece = Math.round(c.fabric.Fleece * 0.7); } },
+  { id: 'sew', name: 'Sewing absence −20%', f: c => { c.hours.Sewing = Math.round(c.hours.Sewing * 0.8); } },
+  { id: 'tight', name: 'Tight budget 15,000', f: c => { c.budget = 15000; } },
+  { id: 'growth', name: 'Growth plan +20%', f: c => { for (const k in c.fabric) c.fabric[k] = Math.round(c.fabric[k] * 1.2); for (const k in c.hours) c.hours[k] = Math.round(c.hours[k] * 1.2); c.budget = Math.round(c.budget * 1.2); } }
+];
+const TABS = [['plan', 'Production plan'], ['resources', 'Resources'], ['greedy', 'Greedy step by step'], ['whatif', 'What-if analysis'], ['data', 'Product data'], ['validation', 'Validation'], ['model', 'Model']];
+
+const $ = id => document.getElementById(id);
+const fmt = v => Math.round(v).toLocaleString('en-US');
+const kfmt = v => Math.abs(v) >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('en-US') + 'k' : Math.round(v).toLocaleString('en-US');
+const pct = v => (v >= 99.95 ? '100' : v < 0.05 ? '0' : v.toFixed(v < 10 ? 1 : 0)) + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const getRes = (cap, key) => key === 'budget' ? cap.budget : cap[key.split(':')[0]][key.split(':')[1]];
+const setRes = (cap, key, v) => { if (key === 'budget') cap.budget = v; else cap[key.split(':')[0]][key.split(':')[1]] = v; };
+const toSolverCap = cap => ({ fabric: { ...cap.fabric }, stage: Object.fromEntries(S.map(s => [s, cap.hours[s] * 60])), budget: cap.budget });
+
+let state = { cap: clone(BASE_CAP), prods: clone(BASE_P), preset: 'base', sens: { res: 'budget', from: 20, to: 200, pts: 12 } };
+let last = null;
+
+// ---------- workers (fall back to the page thread if a worker cannot start) ----------
+const src = $('solver-src').textContent;
+const glue = `
+self.onmessage = e => {
+  const { id, kind, P, cap, F, S, items } = e.data;
+  try {
+    if (kind === 'solve') {
+      const r = solveFactory(P, cap, F, S, { maxMs: 6000 });
+      const g = greedyPlan(P, cap, F, S);
+      self.postMessage({ id, r, g });
+    } else if (kind === 'batch') {
+      const out = [];
+      items.forEach((c, k) => {
+        const r = solveFactory(P, c, F, S, { maxMs: 3000 });
+        const g = greedyPlan(P, c, F, S);
+        let gz = 0; P.forEach((q, i) => { gz += q.p * g.x[i] - q.c * g.y[i]; });
+        out.push({ z: r.z, status: r.status, lines: r.y ? r.y.reduce((a, v) => a + v, 0) : 0, gz });
+        self.postMessage({ id, progress: (k + 1) / items.length });
+      });
+      self.postMessage({ id, out });
+    }
+  } catch (err) { self.postMessage({ id, error: String(err) }); }
+};`;
+function makeWorker() {
+  try { return new Worker(URL.createObjectURL(new Blob([src, glue], { type: 'text/javascript' }))); } catch (e) { return null; }
+}
+const workers = { main: makeWorker(), side: makeWorker() };
+let seq = 0;
+function call(which, msg, onProgress) {
+  const id = ++seq;
+  const w = workers[which];
+  if (!w) {
+    return new Promise(res => setTimeout(() => {
+      if (msg.kind === 'solve') res({ id, r: solveFactory(msg.P, msg.cap, F, S, { maxMs: 6000 }), g: greedyPlan(msg.P, msg.cap, F, S) });
+      else res({ id, out: msg.items.map(c => { const r = solveFactory(msg.P, c, F, S, { maxMs: 3000 }); const g = greedyPlan(msg.P, c, F, S); let gz = 0; msg.P.forEach((q, i) => { gz += q.p * g.x[i] - q.c * g.y[i]; }); return { z: r.z, status: r.status, lines: r.y.reduce((a, v) => a + v, 0), gz }; }) });
+    }, 0));
+  }
+  return new Promise(res => {
+    const h = e => {
+      if (e.data.id !== id) return;
+      if (e.data.progress != null) { onProgress && onProgress(e.data.progress); return; }
+      w.removeEventListener('message', h); res(e.data);
+    };
+    w.addEventListener('message', h);
+    w.postMessage({ id, F, S, ...msg });
+  });
+}
+
+// ---------- controls ----------
+function buildControls() {
+  $('presets').innerHTML = PRESETS.map(p => `<button class="chip" type="button" data-p="${p.id}" aria-pressed="false">${esc(p.name)}</button>`).join('');
+  let grp = '';
+  $('sliders').innerHTML = RES.map(r => {
+    const head = r.grp !== grp ? `<div class="grp">${esc((grp = r.grp))}</div>` : '';
+    const id = r.key.replace(':', '-');
+    const sw = r.color ? `<i class="sw" style="background:${r.color}"></i>` : '';
+    return head + `<div class="sl" id="w-${id}"><div class="sl-top"><label for="s-${id}">${sw}${esc(r.label)}</label><output id="o-${id}"></output></div><input type="range" id="s-${id}" data-k="${r.key}" min="0" max="${r.max}" step="${r.step}" aria-label="${esc(r.label)}"></div>`;
+  }).join('');
+  $('tabs').innerHTML = TABS.map(([id, nm], k) => `<a href="#${id}" data-t="${id}"><b>${String(k + 1).padStart(2, '0')}</b>${esc(nm)}</a>`).join('');
+  $('sRes').innerHTML = RES.map(r => `<option value="${r.key}">${esc(r.label + (r.unit === 'h' ? ' time' : r.unit === 'm' ? ' fabric' : ''))}</option>`).join('');
+}
+function syncControls() {
+  for (const r of RES) {
+    const id = r.key.replace(':', '-'), v = getRes(state.cap, r.key);
+    $('s-' + id).value = v;
+    const d = v / r.base * 100 - 100;
+    $('o-' + id).innerHTML = `${fmt(v)} <small>${r.unit}${Math.abs(d) > 0.5 ? ` · ${d > 0 ? '+' : ''}${d.toFixed(0)}%` : ''}</small>`;
+    $('w-' + id).classList.toggle('changed', Math.abs(d) > 0.5);
+  }
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === state.preset)));
+  $('sRes').value = state.sens.res; $('sFrom').value = state.sens.from; $('sTo').value = state.sens.to; $('sPts').value = state.sens.pts;
+}
+
+// ---------- solving ----------
+let timer = null, pending = 0;
+function requestSolve() { clearTimeout(timer); timer = setTimeout(solveNow, 120); }
+async function solveNow() {
+  const my = ++pending;
+  document.querySelector('.status').classList.add('busy');
+  document.querySelector('.status').classList.remove('bad');
+  document.body.classList.add('is-solving');
+  $('statusText').textContent = 'Solving…';
+  const cap = toSolverCap(state.cap);
+  const res = await call('main', { kind: 'solve', P: state.prods, cap });
+  if (my !== pending) return;
+  document.querySelector('.status').classList.remove('busy');
+  document.body.classList.remove('is-solving');
+  if (res.error || !res.r || !res.r.x) {
+    document.querySelector('.status').classList.add('bad');
+    $('statusText').textContent = 'No feasible plan for these values. ' + (res.error || '');
+    return;
+  }
+  last = { r: res.r, g: res.g, cap, P: clone(state.prods) };
+  render();
+  valueOfCapacity(my);
+}
+
+// ---------- rendering ----------
+function countUp(el, to) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const t0 = performance.now(), d = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 600;
+  const step = t => { const k = d ? Math.min(1, (t - t0) / d) : 1; const e = 1 - (1 - k) ** 3; el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function reasonsMilp(P, x, use) {
+  const hot = new Set(use.filter(u => u.used >= u.avail * 0.99 - 1e-9).map(u => u.key));
+  return P.map((q, i) => {
+    if (!x[i]) return 'Not produced';
+    if (x[i] >= q.U) return 'Market demand reached';
+    const lims = [];
+    if (hot.has('Fabric_' + q.fabric)) lims.push(q.fabric + ' fabric');
+    for (const s of S) if (hot.has(s) && q.t[s] > 0) lims.push(s + ' time');
+    return lims.length ? 'Limited by ' + lims.join(', ') : 'Balanced against other products';
+  });
+}
+// Horizontal bar chart: two plans against a shared axis, LP bound as a reference line.
+// Drawn at the container's own width so labels keep their size on a phone.
+function profitChart(eo, eg, lpBound, hostW) {
+  const W = Math.round(hostW || 620), narrow = W < 470;
+  const H = narrow ? 150 : 168, pl = narrow ? 80 : 106, pr = narrow ? 64 : 96, pt = narrow ? 24 : 22, pb = narrow ? 34 : 40;
+  const pw = W - pl - pr, ph = H - pt - pb;
+  const top = Math.max(lpBound, eo.net, eg.net, 1) * 1.06;
+  const x = v => pl + Math.max(0, v) / top * pw;
+  const rows = [{ lab: 'Greedy rule', v: eg.net, fill: 'var(--greedy)' }, { lab: 'Optimal plan', v: eo.net, fill: 'var(--milp)' }];
+  const rh = ph / rows.length, bh = Math.min(30, rh - 14);
+  const fs = narrow ? 10.5 : 12.5, ticks = narrow ? 2 : 4;
+  let g = '';
+  for (let k = 0; k <= ticks; k++) {
+    const v = top * k / ticks, gx = x(v);
+    g += `<line x1="${gx.toFixed(1)}" x2="${gx.toFixed(1)}" y1="${pt}" y2="${(pt + ph).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    g += `<text x="${gx.toFixed(1)}" y="${H - pb + 19}" text-anchor="middle" font-size="${narrow ? 10 : 11}" fill="var(--muted)">${kfmt(v)}</text>`;
+  }
+  rows.forEach((r, k) => {
+    const cy = pt + rh * k + rh / 2, y = cy - bh / 2, w = Math.max(2, x(r.v) - pl);
+    g += `<text x="${pl - 10}" y="${(cy + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" font-weight="600" fill="var(--ink-2)">${r.lab}</text>`;
+    g += `<rect x="${pl}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${bh}" rx="6" fill="${r.fill}"><title>${r.lab}: ${fmt(r.v)} EGP net profit per month</title></rect>`;
+    g += `<text x="${pl + pw + 10}" y="${(cy + 4).toFixed(1)}" font-size="${fs}" font-weight="700" fill="var(--ink)">${fmt(r.v)}</text>`;
+  });
+  const bx = x(lpBound);
+  g += `<line x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="${pt - 6}" y2="${(pt + ph).toFixed(1)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4" opacity=".45"/>`;
+  g += `<text x="${bx.toFixed(1)}" y="${pt - 10}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--muted)">LP bound</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Net profit per month: greedy rule ${fmt(eg.net)} EGP, optimal plan ${fmt(eo.net)} EGP, LP upper bound ${fmt(lpBound)} EGP">${g}</svg>`;
+}
+// Stacked bar of gross profit by product, with the full legend underneath.
+function sourceChart(src, tot, hostW) {
+  const W = Math.round(hostW || 620), H = 26, gap = 3;
+  const usable = W - gap * Math.max(0, src.length - 1);
+  let cx = 0, g = '';
+  src.forEach(s => {
+    const w = Math.max(1.5, s.v / tot * usable);
+    g += `<rect x="${cx.toFixed(1)}" y="4" width="${(w - gap < 1 ? w : w - gap).toFixed(1)}" height="${H - 8}" rx="3" fill="${FCOL[s.q.fabric]}"><title>${esc(s.q.name)} (${esc(s.q.fabric)}): ${fmt(s.v)} EGP, ${Math.round(s.v / tot * 100)}% of gross profit</title></rect>`;
+    cx += w;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-label="Gross profit of the optimal plan by product">${g}</svg>`;
+}
+function render() {
+  const { r, g, cap, P } = last;
+  const eo = evaluatePlan(P, cap, F, S, r.x, r.y), eg = evaluatePlan(P, cap, F, S, g.x, g.y);
+  last.eo = eo; last.eg = eg;
+  const gain = eo.net - eg.net, gp = eg.net > 0 ? gain / eg.net * 100 : 0;
+  countUp($('kMilp'), eo.net);
+  $('kGain').textContent = (gain >= 0 ? '+' : '−') + fmt(Math.abs(gain)) + ' EGP' + (eg.net > 0 ? ` (${gain >= 0 ? '+' : '−'}${Math.abs(gp).toFixed(1)}%) vs greedy` : ' vs greedy');
+  $('kGain').classList.toggle('neg', gain <= 0.5);
+  $('kGreedy').textContent = fmt(eg.net);
+  $('kBound').textContent = (r.lpBound > 0 ? (eo.net / r.lpBound * 100).toFixed(1) : '100') + '%';
+  $('kUnits').textContent = fmt(eo.units); $('kUnitsS').textContent = `units made (greedy ${fmt(eg.units)})`;
+  $('kLines').textContent = `${eo.lines} of ${P.length}`; $('kLinesS').textContent = `lines opened · setup ${fmt(eo.setup)} EGP`;
+  const chartW = Math.round($('profitBars').clientWidth) || 620;
+  last.chartW = chartW;
+  $('profitBars').innerHTML = profitChart(eo, eg, r.lpBound, chartW);
+  const src = P.map((q, i) => ({ q, v: q.p * r.x[i] })).filter(s => s.v > 0).sort((a, b) => F.indexOf(a.q.fabric) - F.indexOf(b.q.fabric) || b.v - a.v);
+  const tot = src.reduce((a, s) => a + s.v, 0) || 1;
+  $('srcBar').innerHTML = sourceChart(src, tot, Math.round($('srcBar').clientWidth) || chartW);
+  $('srcList').innerHTML = src.map(s => `<span><i class="sw" style="background:${FCOL[s.q.fabric]}"></i>${esc(s.q.name)} <em>${esc(s.q.fabric)}</em> <b>${fmt(s.v)}</b> <em>${Math.round(s.v / tot * 100)}%</em></span>`).join('');
+  $('boundLab').textContent = `Dashed line: LP upper bound ${fmt(r.lpBound)} EGP, the most any plan could earn`;
+  const hot = eo.use.filter(u => u.used >= u.avail * 0.99 - 1e-9 && u.avail > 0);
+  $('bneck').innerHTML = hot.length ? hot.map(u => `<span class="tag hot">${esc(u.label)}</span>`).join('') : '<span class="tag">None at 99%+</span>';
+  const jer = eo.use.find(u => u.key === 'Fabric_Jersey'), jerG = eg.use.find(u => u.key === 'Fabric_Jersey');
+  const added = P.filter((q, i) => r.x[i] && !g.x[i]).map(q => q.name), dropped = P.filter((q, i) => !r.x[i] && g.x[i]).map(q => q.name);
+  let why = `The optimal plan ${added.length ? `adds <b>${esc(added.join(', '))}</b>` : 'keeps the same products'}${dropped.length ? ` and drops <b>${esc(dropped.join(', '))}</b>` : ''}. `;
+  if (jer && jerG && jerG.avail > 0) why += `Greedy uses ${pct(jerG.used / jerG.avail * 100)} of Jersey fabric, the optimal plan ${pct(jer.used / jer.avail * 100)}. `;
+  if (hot.length) why += `Fully used: ${esc(hot.map(u => u.label).join(' and '))}, the first resources worth expanding.`;
+  $('whyText').innerHTML = why;
+  const st = r.status === 'optimal' ? 'Optimal' : `Best found (within ${(r.gap * 100).toFixed(2)}% of optimal)`;
+  const checks = Object.values(eo.checks).flat().length + 1 + Object.values(eg.checks).flat().length;
+  const passed = Object.values(eo.checks).flat().filter(Boolean).length + (Math.abs(eo.net - r.z) < 1e-6 ? 1 : 0) + Object.values(eg.checks).flat().filter(Boolean).length;
+  $('statusText').textContent = `${st} · ${passed}/${checks} checks passed · solved in ${r.ms < 1000 ? Math.max(1, Math.round(r.ms)) + ' ms' : (r.ms / 1000).toFixed(1) + ' s'}`;
+  renderPlan(); renderResources(); renderGreedy(); renderValidation();
+}
+function renderPlan() {
+  const { r, g, P, eo, eg } = last;
+  const max = Math.max(1, ...r.x, ...g.x);
+  const why = reasonsMilp(P, r.x, eo.use);
+  let html = '';
+  for (const f of F) {
+    const idx = P.map((q, i) => i).filter(i => P[i].fabric === f).sort((a, b) => P[b].p - P[a].p);
+    if (!idx.length) continue;
+    html += `<div class="fab"><i class="sw" style="background:${FCOL[f]}"></i>${esc(f)}</div>`;
+    html += idx.map(i => {
+      const d = r.x[i] - g.x[i];
+      const tag = r.x[i] && !g.x[i] ? 'added' : !r.x[i] && g.x[i] ? 'dropped' : d ? (d > 0 ? '+' : '−') + fmt(Math.abs(d)) : '';
+      return `<div class="mrow${!r.x[i] && !g.x[i] ? ' zero' : ''}"><div class="nm">${esc(P[i].name)}<small>${fmt(P[i].p)} EGP / unit</small></div><div class="twin"><div class="g" style="width:${g.x[i] / max * 100}%"></div><div class="o" style="width:${r.x[i] / max * 100}%"></div></div><div class="q num"><b>${fmt(r.x[i])}</b>${tag ? `<span class="pill ${tag === 'added' ? 'p-add' : tag === 'dropped' ? 'p-drop' : 'p-chg'}">${tag}</span>` : `<small style="color:var(--muted)">greedy ${fmt(g.x[i])}</small>`}</div></div>`;
+    }).join('');
+  }
+  $('mix').innerHTML = html;
+  $('planSub').textContent = `Optimal plan: ${eo.lines} lines and ${fmt(eo.units)} units for ${fmt(eo.net)} EGP net. Greedy rule: ${eg.lines} lines and ${fmt(eg.units)} units for ${fmt(eg.net)} EGP.`;
+  $('planTable').tBodies[0].innerHTML = P.map((q, i) => {
+    const dec = r.x[i] && !g.x[i] ? ['Added by MILP', 'p-add'] : !r.x[i] && g.x[i] ? ['Dropped by MILP', 'p-drop'] : r.x[i] !== g.x[i] ? ['Quantity changed', 'p-chg'] : r.x[i] ? ['Kept', 'p-keep'] : ['Not produced', 'p-keep'];
+    return `<tr><td><b>${esc(q.name)}</b></td><td>${esc(q.fabric)}</td><td class="r num">${fmt(q.p)}</td><td class="r num">${fmt(q.L)}–${fmt(q.U)}</td><td class="r num">${fmt(g.x[i])}</td><td class="r num"><b>${fmt(r.x[i])}</b></td><td><span class="pill ${dec[1]}">${dec[0]}</span></td><td>${esc(why[i])}</td><td class="r num">${fmt(q.p * r.x[i] - q.c * r.y[i])}</td></tr>`;
+  }).join('');
+}
+function renderResources(values) {
+  if (!last) return;
+  const { eo, eg } = last;
+  if (values) last.values = values;
+  const v = last.values;
+  const SCALE = 110;
+  $('resRows').innerHTML = eo.use.map((u, k) => {
+    const go = eg.use[k];
+    const po = u.avail > 0 ? u.used / u.avail * 100 : 0, pg = go.avail > 0 ? go.used / go.avail * 100 : 0;
+    const hot = po >= 99 && u.avail > 0;
+    const unit = u.unit === 'min' ? 'h' : u.unit, div = u.unit === 'min' ? 60 : 1;
+    const val = v ? (v[k] > 0.5 ? `<b style="color:var(--accent)">+${fmt(v[k])} EGP</b>` : '<b>no gain</b>') : '<b>…</b>';
+    const wg = Math.min(SCALE, pg) / SCALE * 100, wo = Math.min(SCALE, po) / SCALE * 100;
+    return `<div class="rrow"><div class="nm"><b>${esc(u.label)}</b><small>${fmt((u.avail - u.used) / div)} ${unit} spare of ${fmt(u.avail / div)}</small></div>` +
+      `<div class="rbars" title="Optimal plan uses ${pct(po)} of ${esc(u.label)}, greedy rule ${pct(pg)}">` +
+      `<i class="gl" style="left:${(50 / SCALE * 100).toFixed(2)}%"></i><i class="gl" style="left:${(100 / SCALE * 100).toFixed(2)}%"></i><i class="cap100" style="left:${(100 / SCALE * 100).toFixed(2)}%"></i>` +
+      `<div class="rb g" style="width:${wg.toFixed(2)}%"></div><div class="rb o${hot ? ' hot' : ''}" style="width:${wo.toFixed(2)}%"></div></div>` +
+      `<div class="val num">${val}<small>${pct(po)} used · greedy ${pct(pg)}</small></div></div>`;
+  }).join('');
+}
+async function valueOfCapacity(my) {
+  const keys = ['fabric:Jersey', 'fabric:Fleece', 'fabric:Denim', 'fabric:Woven', 'hours:Cutting', 'hours:Sewing', 'hours:Finishing', 'hours:Packing', 'budget'];
+  const items = keys.map(k => { const c = clone(state.cap); setRes(c, k, getRes(c, k) * 1.1); return toSolverCap(c); });
+  const res = await call('side', { kind: 'batch', P: state.prods, items });
+  if (my !== pending || !res.out) return;
+  renderResources(res.out.map(o => o.z - last.eo.net));
+}
+function renderGreedy() {
+  const { g, P, eg } = last;
+  let bud = last.cap.budget;
+  $('greedyTable').tBodies[0].innerHTML = g.log.map(s => {
+    const q = P[s.i];
+    if (s.qty > 0) bud -= q.c;
+    const cls = s.qty > 0 ? '' : ' style="color:var(--muted)"';
+    return `<tr${cls}><td class="r num">${s.rank}</td><td><b>${esc(q.name)}</b> <small style="color:var(--muted)">${esc(q.fabric)}</small></td><td class="r num">${fmt(q.p)}</td><td class="r num"><b>${fmt(s.qty)}</b></td><td>${esc(s.why)}</td><td class="r num">${fmt(bud)}</td></tr>`;
+  }).join('');
+  const idle = eg.use.filter(u => u.avail > 0 && u.used < 0.01 * u.avail).map(u => u.label);
+  $('greedyNote').innerHTML = `Result: ${eg.lines} lines, ${fmt(eg.units)} units, <b>${fmt(eg.net)} EGP</b> net profit${idle.length ? `. Left completely unused: <b>${esc(idle.join(', '))}</b>` : ''}.`;
+}
+function renderValidation() {
+  const { r, eo, eg } = last;
+  const groups = Object.keys(eo.checks);
+  const objOk = Math.abs(eo.net - r.z) < 1e-6;
+  const row = (nm, a, b) => `<tr><td>${nm}</td><td class="r">${a}</td><td class="r">${b}</td></tr>`;
+  const cell = arr => { const ok = arr.filter(Boolean).length; return `<span class="${ok === arr.length ? 'ok' : 'bad'}">${ok}/${arr.length} ${ok === arr.length ? 'pass' : 'fail'}</span>`; };
+  $('valGroups').tBodies[0].innerHTML = groups.map(k => row(k, cell(eo.checks[k]), cell(eg.checks[k]))).join('') + row('Objective recomputed', cell([objOk]), '—');
+  const all = Object.values(eo.checks).flat().concat([objOk], Object.values(eg.checks).flat());
+  const ok = all.filter(Boolean).length;
+  $('verdict').innerHTML = ok === all.length ? `<span class="ok">Both plans are feasible:</span> ${ok} of ${all.length} checks passed` : `<span class="bad">${all.length - ok} checks failed</span> of ${all.length}`;
+  $('valRes').tBodies[0].innerHTML = eo.use.map(u => {
+    const div = u.unit === 'min' ? 60 : 1, unit = u.unit === 'min' ? 'h' : u.unit;
+    const okk = u.used <= u.avail + 1e-6;
+    return `<tr><td>${esc(u.label)}</td><td class="r num">${fmt(u.used / div)} ${unit}</td><td class="r num">${fmt(u.avail / div)} ${unit}</td><td class="r num">${fmt((u.avail - u.used) / div)}</td><td><span class="${okk ? 'ok' : 'bad'}">${okk ? (u.used >= u.avail * 0.99 ? 'Pass · binding' : 'Pass') : 'Fail'}</span></td></tr>`;
+  }).join('') + `<tr><td>Objective: recomputed Z = solver Z</td><td class="r num">${fmt(eo.net)}</td><td class="r num">${fmt(r.z)}</td><td class="r num">0</td><td><span class="${objOk ? 'ok' : 'bad'}">${objOk ? 'Pass' : 'Fail'}</span></td></tr>`;
+}
+
+// ---------- what-if analysis ----------
+let sensBusy = false, sensData = null;
+async function runSens() {
+  if (sensBusy) return;
+  const s = state.sens;
+  const R = RES.find(r => r.key === s.res);
+  const now = getRes(state.cap, s.res);
+  let a = Math.max(0, Number(s.from) || 0), b = Math.max(a + 1, Number(s.to) || 100), n = Math.min(25, Math.max(3, Math.round(Number(s.pts) || 10)));
+  const vals = Array.from({ length: n }, (_, k) => now * (a + (b - a) * k / (n - 1)) / 100).map(v => R.unit === 'EGP' ? Math.round(v / 100) * 100 : Math.round(v));
+  if (!vals.includes(Math.round(now))) { vals.push(Math.round(now)); vals.sort((x, y) => x - y); }
+  const items = vals.map(v => { const c = clone(state.cap); setRes(c, s.res, v); return toSolverCap(c); });
+  sensBusy = true; $('sRun').textContent = 'Solving…'; $('sProg').style.width = '0';
+  const res = await call('side', { kind: 'batch', P: state.prods, items }, p => { $('sProg').style.width = (p * 100) + '%'; });
+  sensBusy = false; $('sRun').textContent = 'Run analysis'; $('sProg').style.width = '100%';
+  if (!res.out) return;
+  sensData = { R, now, vals, out: res.out };
+  drawSens();
+  const unit = R.unit;
+  $('sCol').textContent = `${R.label} (${unit})`;
+  let maxM = 0, flat = null;
+  $('sensTable').tBodies[0].innerHTML = vals.map((v, k) => {
+    const o = res.out[k];
+    const m = k ? (o.z - res.out[k - 1].z) / (v - vals[k - 1] || 1) : null;
+    if (m != null) { maxM = Math.max(maxM, m); if (flat == null && Math.abs(m) < 1e-9 && v > vals[0]) flat = vals[k - 1]; }
+    return `<tr${Math.round(v) === Math.round(now) ? ' style="font-weight:800"' : ''}><td class="r num">${fmt(v)}${Math.round(v) === Math.round(now) ? ' ◀ now' : ''}</td><td class="r num">${fmt(o.z)}</td><td class="r num">${fmt(o.gz)}</td><td class="r num">+${fmt(o.z - o.gz)}</td><td class="r num">${o.lines}</td><td class="r num">${m == null ? '—' : m.toFixed(2)}</td></tr>`;
+  }).join('');
+  const zs = res.out.map(o => o.z);
+  $('sSummary').innerHTML = `Optimal profit ranges from <b>${fmt(Math.min(...zs))}</b> to <b>${fmt(Math.max(...zs))}</b> EGP. Largest gain: <b>${maxM.toFixed(2)} EGP</b> per extra ${unit === 'EGP' ? 'EGP' : unit === 'h' ? 'hour' : 'meter'}.${flat != null ? ` Beyond about <b>${fmt(flat)} ${unit}</b> more of it adds no profit: another constraint becomes the limit.` : ''}`;
+}
+function drawSens() {
+  const svg = $('sensSvg');
+  if (!sensData || !svg.clientWidth) return;
+  const { R, now, vals, out } = sensData;
+  const W = svg.clientWidth, H = svg.clientHeight, pl = 66, pr = 20, pt = 18, pb = 46;
+  const pw = W - pl - pr, ph = H - pt - pb;
+  const v0 = vals[0], v1 = vals[vals.length - 1];
+  const xs = v => pl + (v - v0) / ((v1 - v0) || 1) * pw;
+  const ymax = Math.max(...out.map(o => Math.max(o.z, o.gz)), 1) * 1.08;
+  const ys = v => pt + (1 - Math.max(0, v) / ymax) * ph;
+  let g = '';
+  for (let k = 0; k <= 4; k++) {
+    const v = ymax * k / 4, y = ys(v);
+    g += `<line x1="${pl}" x2="${(pl + pw).toFixed(1)}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+    g += `<text x="${pl - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${kfmt(v)}</text>`;
+  }
+  for (let k = 0; k <= 5; k++) {
+    const v = v0 + (v1 - v0) * k / 5;
+    g += `<text x="${xs(v).toFixed(1)}" y="${H - pb + 20}" text-anchor="middle" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+  }
+  g += `<line x1="${pl}" x2="${(pl + pw).toFixed(1)}" y1="${(pt + ph).toFixed(1)}" y2="${(pt + ph).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+  g += `<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${(pt + ph).toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+  g += `<text x="${(pl + pw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(R.label)} (${R.unit})</text>`;
+  const line = (key, col, w) => `<polyline fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" points="${vals.map((v, k) => xs(v).toFixed(1) + ',' + ys(out[k][key]).toFixed(1)).join(' ')}"/>`;
+  g += line('gz', 'var(--greedy)', 2) + line('z', 'var(--milp)', 2.5);
+  g += vals.map((v, k) => `<circle cx="${xs(v).toFixed(1)}" cy="${ys(out[k].z).toFixed(1)}" r="3" fill="var(--milp)"><title>${fmt(v)} ${esc(R.unit)}: optimal ${fmt(out[k].z)} EGP, greedy ${fmt(out[k].gz)} EGP</title></circle>`).join('');
+  const kNow = vals.findIndex(v => Math.round(v) === Math.round(now));
+  if (kNow >= 0) g += `<line x1="${xs(now).toFixed(1)}" x2="${xs(now).toFixed(1)}" y1="${pt}" y2="${(pt + ph).toFixed(1)}" stroke="var(--alert)" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${xs(now).toFixed(1)}" cy="${ys(out[kNow].z).toFixed(1)}" r="6" fill="var(--alert)" stroke="var(--panel)" stroke-width="2"><title>Current value: ${fmt(now)} ${esc(R.unit)}, optimal ${fmt(out[kNow].z)} EGP</title></circle>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+const sensObs = new ResizeObserver(drawSens); sensObs.observe($('sensSvg'));
+// redraw the summary charts when their column changes width (rotation, window resize)
+const chartObs = new ResizeObserver(() => {
+  if (!last || !last.eo) return;
+  const w = Math.round($('profitBars').clientWidth);
+  if (!w || w === last.chartW) return;
+  last.chartW = w;
+  $('profitBars').innerHTML = profitChart(last.eo, last.eg, last.r.lpBound, w);
+  const P = last.P, src = P.map((q, i) => ({ q, v: q.p * last.r.x[i] })).filter(s => s.v > 0).sort((a, b) => F.indexOf(a.q.fabric) - F.indexOf(b.q.fabric) || b.v - a.v);
+  $('srcBar').innerHTML = sourceChart(src, src.reduce((a, s) => a + s.v, 0) || 1, Math.round($('srcBar').clientWidth) || w);
+});
+chartObs.observe($('profitBars'));
+
+// ---------- product data editor ----------
+const COLS = [['p', 1], ['c', 50], ['m', 0.1], ['t.Cutting', 0.5], ['t.Sewing', 0.5], ['t.Finishing', 0.5], ['t.Packing', 0.5], ['L', 10], ['U', 10]];
+const gv = (q, k) => k.startsWith('t.') ? q.t[k.slice(2)] : q[k];
+function renderData() {
+  $('dataTable').tBodies[0].innerHTML = state.prods.map((q, i) => `<tr><td>${esc(q.name)}</td><td><select id="d-${i}-fabric" aria-label="${esc(q.name)} fabric">${F.map(f => `<option${f === q.fabric ? ' selected' : ''}>${f}</option>`).join('')}</select></td>` +
+    COLS.map(([k, st]) => `<td><input id="d-${i}-${k.replace('.', '_')}" type="number" min="0" step="${st}" value="${gv(q, k)}" aria-label="${esc(q.name)} ${k}"></td>`).join('') + '</tr>').join('');
+}
+function applyData() {
+  const P = clone(state.prods), errs = [];
+  P.forEach((q, i) => {
+    q.fabric = $('d-' + i + '-fabric').value;
+    for (const [k] of COLS) {
+      const v = Number($('d-' + i + '-' + k.replace('.', '_')).value);
+      if (!Number.isFinite(v) || v < 0) { errs.push(`${q.name}: ${k} must be a number ≥ 0`); continue; }
+      if (k.startsWith('t.')) q.t[k.slice(2)] = v; else q[k] = v;
+    }
+    q.L = Math.round(q.L); q.U = Math.round(q.U);
+    if (q.L > q.U) errs.push(`${q.name}: minimum batch is above max demand`);
+    if (q.m <= 0) errs.push(`${q.name}: fabric per unit must be above 0`);
+  });
+  $('dataErr').textContent = errs.slice(0, 3).join(' · ');
+  $('dataErr').style.color = errs.length ? 'var(--alert)' : 'var(--muted)';
+  if (errs.length) return;
+  state.prods = P; save(); requestSolve();
+  $('dataErr').textContent = 'Applied. The plan above has been re-optimized.';
+}
+
+// ---------- routing, persistence, events ----------
+function route() {
+  const id = (location.hash || '#plan').slice(1);
+  const t = TABS.some(([k]) => k === id) ? id : 'plan';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.t === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (t === 'whatif') requestAnimationFrame(drawSens);
+}
+function save() { try { localStorage.setItem('cfo-state-v1', JSON.stringify(state)); } catch (e) {} }
+function scrollToMain() {
+  const nav = document.querySelector('nav.tabs');
+  const v = document.querySelector('.view.on');
+  if (!v) return;
+  const navH = nav ? nav.offsetHeight : 0;
+  const y = v.getBoundingClientRect().top + window.scrollY - navH - 10;
+  if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
+function start(saved) {
+  try { const ls = JSON.parse(localStorage.getItem('cfo-state-v1') || 'null'); if (ls && ls.cap && ls.prods) state = Object.assign(state, ls); } catch (e) {}
+  if (saved && saved.cap) state = Object.assign(state, saved);
+  buildControls(); syncControls(); renderData(); route();
+  $('presets').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const p = PRESETS.find(x => x.id === b.dataset.p);
+    state.cap = clone(BASE_CAP); p.f(state.cap); state.preset = p.id;
+    syncControls(); save(); requestSolve();
+  });
+  $('sliders').addEventListener('input', e => {
+    const k = e.target.dataset.k; if (!k) return;
+    setRes(state.cap, k, Number(e.target.value)); state.preset = '';
+    syncControls(); save(); requestSolve();
+  });
+  $('reset').addEventListener('click', () => { state.cap = clone(BASE_CAP); state.preset = 'base'; syncControls(); save(); requestSolve(); });
+  $('apply').addEventListener('click', applyData);
+  $('restore').addEventListener('click', () => { state.prods = clone(BASE_P); renderData(); save(); requestSolve(); $('dataErr').textContent = 'Original data restored.'; $('dataErr').style.color = 'var(--muted)'; });
+  for (const id of ['sRes', 'sFrom', 'sTo', 'sPts']) $(id).addEventListener('change', () => { state.sens = { res: $('sRes').value, from: Number($('sFrom').value), to: Number($('sTo').value), pts: Number($('sPts').value) }; save(); });
+  $('sRun').addEventListener('click', runSens);
+  // Tabs: switch and scroll on the click itself, so it does not depend on the
+  // hashchange event (iOS in-app browsers can swallow it). The hash is still
+  // updated via pushState, and the hashchange listener below stays for
+  // back/forward and for links opened with a #hash.
+  $('tabs').addEventListener('click', e => {
+    const a = e.target.closest('a[data-t]'); if (!a) return;
+    e.preventDefault();
+    const id = a.dataset.t;
+    try { history.pushState(null, '', '#' + id); } catch (err) { location.hash = id; }
+    route(); scrollToMain();
+    requestAnimationFrame(scrollToMain);
+  });
+  addEventListener('hashchange', () => { route(); scrollToMain(); });
+  window.claude?.hot?.snapshot?.(() => state);
+  requestSolve();
+  setTimeout(runSens, 900);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+
+<script>
+// Light / dark / auto, remembered per browser. Presentation only.
+{
+  const key = 'cfo-theme';
+  const root = document.documentElement;
+  const btns = [...document.querySelectorAll('[data-theme-set]')];
+  const apply = m => {
+    if (m === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', m);
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+  };
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch (e) {}
+  apply(saved || root.getAttribute('data-theme') || 'auto');
+  btns.forEach(b => b.addEventListener('click', () => { try { localStorage.setItem(key, b.dataset.themeSet); } catch (e) {} apply(b.dataset.themeSet); }));
+}
+</script>
+
+</body>
+</html>
