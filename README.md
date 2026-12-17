@@ -34,25 +34,25 @@ Baseline resources (monthly, from the page):
 
 A mixed-integer linear program with **30 decision variables** and **39 constraints**:
 
-- `x_i ∈ ℤ, x_i ≥ 0` — units produced of product *i* (15 integer variables)
-- `y_i ∈ {0, 1}` — 1 if the line of product *i* is set up (15 binary variables)
+- \`x_i ∈ ℤ, x_i ≥ 0\` — units produced of product *i* (15 integer variables)
+- \`y_i ∈ {0, 1}\` — 1 if the line of product *i* is set up (15 binary variables)
 
 Objective: maximise monthly net profit
 
-```
+\`\`\`
 max Z = Σ_i ( p_i · x_i − c_i · y_i )
-```
+\`\`\`
 
-where `p_i` is profit per unit and `c_i` is the one-time setup cost.
+where \`p_i\` is profit per unit and \`c_i\` is the one-time setup cost.
 
 Constraints:
 
-1. **Fabric stock**, one per fabric (4): `Σ_{i ∈ I_f} m_i · x_i ≤ A_f`
-2. **Stage time**, one per stage (4): `Σ_i t_{i,s} · x_i ≤ H_s`
-3. **Minimum batch and demand**, linking quantities to setup (30): `L_i · y_i ≤ x_i ≤ U_i · y_i` — nothing is produced unless the setup is paid, and then only between the minimum batch and market demand
-4. **Setup budget** (1): `Σ_i c_i · y_i ≤ B`
+1. **Fabric stock**, one per fabric (4): \`Σ_{i ∈ I_f} m_i · x_i ≤ A_f\`
+2. **Stage time**, one per stage (4): \`Σ_i t_{i,s} · x_i ≤ H_s\`
+3. **Minimum batch and demand**, linking quantities to setup (30): \`L_i · y_i ≤ x_i ≤ U_i · y_i\` — nothing is produced unless the setup is paid, and then only between the minimum batch and market demand
+4. **Setup budget** (1): \`Σ_i c_i · y_i ≤ B\`
 
-The **LP relaxation** (continuous `x`, `0 ≤ y ≤ 1`) gives a profit no feasible plan can beat. The dashboard reports the optimal plan as a share of that ceiling, so the quality of the integer solution is visible rather than assumed.
+The **LP relaxation** (continuous \`x\`, \`0 ≤ y ≤ 1\`) gives a profit no feasible plan can beat. The dashboard reports the optimal plan as a share of that ceiling, so the quality of the integer solution is visible rather than assumed.
 
 ## How it is solved
 
@@ -86,7 +86,16 @@ The product data is a realistic simulated monthly dataset prepared by the team, 
 
 ## Running it
 
-There is nothing to build and nothing to install. Open `index.html` in any modern browser — the whole tool is one self-contained file with no dependencies and no network calls.
+There is nothing to build and nothing to install. Open \`index.html\` in any modern browser — the whole tool is one self-contained file with no dependencies and no network calls.
+
+## The notebook
+
+`OR_Clothing_Factory_Optimization.ipynb` is the Python model behind the page: data preparation, the greedy baseline, the OR-Tools MILP (SCIP), the LP relaxation bound, constraint validation and the result charts. It was written for Google Colab and also runs locally:
+
+    pip install -r requirements.txt
+    jupyter notebook OR_Clothing_Factory_Optimization.ipynb
+
+It reads `data/products.csv` and `data/capacities.csv`.
 
 ---
 
